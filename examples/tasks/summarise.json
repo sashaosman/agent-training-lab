@@ -1,0 +1,27 @@
+{
+  "id": "summarise",
+  "title": "Summarise an update for the team",
+  "instructions": "Summarise the input in at most three short sentences. Keep every number exactly as written. Do not add facts that are not in the input.",
+  "cases": [
+    {
+      "id": "deploy-note",
+      "input": "The north deploy finished at 14:05. 3 services were restarted and error rates stayed flat for 2 hours afterwards.",
+      "checks": [
+        {"kind": "contains", "value": "14:05"},
+        {"kind": "contains", "value": "3"},
+        {"kind": "max_chars", "value": "320"},
+        {"kind": "not_contains", "value": "harbor"}
+      ]
+    },
+    {
+      "id": "incident-note",
+      "input": "At 09:40 the harbor API returned 502 errors for 11 minutes. The cause was a bad config push, which was rolled back at 09:51.",
+      "checks": [
+        {"kind": "contains", "value": "502"},
+        {"kind": "contains", "value": "11 minutes"},
+        {"kind": "regex", "value": "rolled back|rollback"},
+        {"kind": "max_chars", "value": "320"}
+      ]
+    }
+  ]
+}

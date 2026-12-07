@@ -1,0 +1,95 @@
+"""The training loop: run every case, score it, turn failures into lessons."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .identity import AgentIdentity
+from .runners import Runner
+from .tasks import Task
+
+
+@dataclass
+class CaseResult:
+    task_id: str
+    case_id: str
+    passed: bool
+    output: str
+    failed_checks: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RunReport:
+    runner: str
+    started_at: str
+    results: list[CaseResult] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        return len(self.results)
+
+    @property
+    def passed(self) -> int:
+        return sum(1 for r in self.results if r.passed)
+
+    def lessons(self) -> list[str]:
+        """One lesson per (task, check) failure pattern, deduped."""
+        seen: list[str] = []
+        for r in self.results:
+            for check in r.failed_checks:
+                lesson = f"On task '{r.task_id}', case '{r.case_id}' failed check {check}. Review the instructions and your principles before answering similar inputs."
+                if lesson not in seen:
+                    seen.append(lesson)
+        return seen
+
+
+def run_suite(identity: AgentIdentity, tasks: list[Task], runner: Runner, context: dict[str, str] | None = None) -> RunReport:
+    system_prompt = identity.system_prompt(context)
+    report = RunReport(runner=runner.name, started_at=datetime.now(timezone.utc).isoformat())
+    for task in tasks:
+        for case in task.cases:
+            prompt = f"Task: {task.title}\n\n{task.instructions}\n\nInput:\n{case.input}"
+            output = runner.run(system_prompt, prompt)
+            failed = [c.describe() for c in case.checks if not c.evaluate(output)]
+            report.results.append(
+                CaseResult(task_id=task.id, case_id=case.id, passed=not failed, output=output, failed_checks=failed)
+            )
+    return report
+
+
+def write_report(report: RunReport, out_dir: str | Path) -> Path:
+    root = Path(out_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = report.started_at.replace(":", "").replace("-", "")[:15]
+    path = root / f"run-{stamp}.json"
+    payload = {
+        "runner": report.runner,
+        "started_at": report.started_at,
+        "passed": report.passed,
+        "total": report.total,
+        "results": [
+            {
+                "task_id": r.task_id,
+                "case_id": r.case_id,
+                "passed": r.passed,
+                "failed_checks": r.failed_checks,
+                "output": r.output,
+            }
+            for r in report.results
+        ],
+        "lessons": report.lessons(),
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def apply_lessons(identity: AgentIdentity, report: RunReport) -> int:
+    """Fold a run's lessons back into the identity. Returns how many were new."""
+    added = 0
+    for lesson in report.lessons():
+        if identity.add_lesson(lesson):
+            added += 1
+    return added
