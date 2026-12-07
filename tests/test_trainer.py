@@ -3,7 +3,7 @@ import json
 from agent_training_lab.identity import AgentIdentity
 from agent_training_lab.runners import ScriptedRunner
 from agent_training_lab.tasks import Case, Check, Task
-from agent_training_lab.trainer import apply_lessons, run_suite, write_report
+from agent_training_lab.trainer import apply_lessons, run_suite, summary_markdown, write_report
 
 
 def make_task():
@@ -57,3 +57,13 @@ def test_write_report(tmp_path):
     assert payload["passed"] == 1
     assert payload["total"] == 2
     assert payload["runner"] == "scripted"
+
+
+def test_summary_markdown_reports_score_and_failures():
+    runner = ScriptedRunner({"deploy": "Done at 14:05.", "errors": "It broke."})
+    report = run_suite(make_identity(), [make_task()], runner)
+    text = summary_markdown(report)
+    assert "1/2 cases passed." in text
+    assert "## Failures" in text
+    assert "summarise/bad" in text
+    assert "## Lessons" in text

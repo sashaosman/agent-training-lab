@@ -86,6 +86,28 @@ def write_report(report: RunReport, out_dir: str | Path) -> Path:
     return path
 
 
+def summary_markdown(report: RunReport) -> str:
+    """A short human readable summary of a run, for pasting into notes."""
+    lines = [
+        f"# Run {report.started_at} ({report.runner})",
+        "",
+        f"{report.passed}/{report.total} cases passed.",
+        "",
+    ]
+    failures = [r for r in report.results if not r.passed]
+    if failures:
+        lines.append("## Failures")
+        for r in failures:
+            lines.append(f"- {r.task_id}/{r.case_id}: {', '.join(r.failed_checks)}")
+        lines.append("")
+    lessons = report.lessons()
+    if lessons:
+        lines.append("## Lessons")
+        lines.extend(f"- {lesson}" for lesson in lessons)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def apply_lessons(identity: AgentIdentity, report: RunReport) -> int:
     """Fold a run's lessons back into the identity. Returns how many were new."""
     added = 0
