@@ -1,0 +1,75 @@
+# agent-training-lab
+
+A small lab for training an agent that has its own identity, using the
+Claude session you already run yourself.
+
+The idea is simple. Most agent setups are a prompt and a prayer. Here the
+agent gets a durable identity (who it is, its principles, how it writes,
+what it has learned), a set of tasks with real end to end cases, and a
+training loop: your Claude runs the cases, the checks score them, and the
+failures come back as lessons written into the identity. The next run
+carries those lessons in its system prompt, so the agent actually gets
+better at your tasks instead of starting from zero every time.
+
+## How it fits together
+
+- `identity.json` — the agent. Name, role, principles, style, tools, and
+  a `lessons` list that grows as runs fail.
+- `context/` — markdown files the agent should know: your team, your
+  product, your house rules. Loaded into the system prompt by name.
+- `tasks/*.json` — a task is instructions plus cases. Each case has an
+  input and mechanical checks (contains, not_contains, regex, min/max
+  length), so scoring is fast and repeatable.
+- Runners — `ClaudeCliRunner` drives your own `claude` CLI headless with
+  the identity as the system prompt. `EchoRunner` and `ScriptedRunner`
+  exist for offline development and tests.
+- Reports — every run writes a JSON report under `runs/` with per-case
+  results and the lessons it produced.
+
+## Quick start
+
+```bash
+pip install -e .
+python -m agent_training_lab run \
+  --identity examples/identity.json \
+  --tasks examples/tasks \
+  --context examples/context \
+  --runner echo
+```
+
+Swap `--runner echo` for `--runner claude` to run the cases through your
+real Claude session. Add `--learn` to fold the run's lessons back into
+the identity file so the next run starts smarter.
+
+## Writing a task
+
+```json
+{
+  "id": "summarise",
+  "title": "Summarise an update for the team",
+  "instructions": "Summarise the input in at most three short sentences. Keep every number exactly as written.",
+  "cases": [
+    {
+      "id": "deploy-note",
+      "input": "The north deploy finished at 14:05. 3 services were restarted.",
+      "checks": [
+        {"kind": "contains", "value": "14:05"},
+        {"kind": "max_chars", "value": "320"}
+      ]
+    }
+  ]
+}
+```
+
+## Tests
+
+```bash
+pip install -e .[dev]
+pytest
+```
+
+## Roadmap
+
+- A model-judged rubric check alongside the mechanical checks
+- Case generation: have Claude draft new cases from a task description
+- Diff view between runs so you can see what a lesson changed
