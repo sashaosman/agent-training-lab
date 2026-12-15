@@ -1,4 +1,4 @@
-"""Command line: run a suite, print the score, optionally fold lessons back.
+"""Command line: run a suite, diff two reports, or draft new cases.
 
     python -m agent_training_lab run \
         --identity examples/identity.json \
@@ -6,6 +6,11 @@
         --context examples/context \
         --runner claude \
         --learn
+
+    python -m agent_training_lab diff runs/run-old.json runs/run-new.json
+
+    python -m agent_training_lab generate \
+        --task examples/tasks/summarise.json --runner claude
 """
 
 from __future__ import annotations
@@ -14,16 +19,23 @@ import argparse
 import sys
 from pathlib import Path
 
+from .diff import diff_markdown, diff_reports, load_report
+from .generate import RunnerGenerator, write_draft
 from .identity import AgentIdentity, load_context
 from .judge import RunnerJudge
 from .runners import ClaudeCliRunner, EchoRunner
-from .tasks import load_tasks
+from .tasks import Task, load_tasks
 from .trainer import apply_lessons, run_suite, write_report
+
+
+def _runner(args):
+    return ClaudeCliRunner(model=args.model) if args.runner == "claude" else EchoRunner()
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agent-training-lab")
     sub = parser.add_subparsers(dest="command", required=True)
+
     run = sub.add_parser("run", help="run every case in a task suite")
     run.add_argument("--identity", required=True)
     run.add_argument("--tasks", required=True)
@@ -33,12 +45,46 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out", default="runs")
     run.add_argument("--learn", action="store_true", help="append this run's lessons to the identity file")
     run.add_argument("--judge", action="store_true", help="grade rubric checks with the selected runner")
+
+    diff = sub.add_parser("diff", help="compare two run reports, case by case")
+    diff.add_argument("before", help="the earlier report JSON")
+    diff.add_argument("after", help="the later report JSON")
+
+    gen = sub.add_parser("generate", help="draft new cases for a task, for review")
+    gen.add_argument("--task", required=True, help="the task JSON file to draft cases for")
+    gen.add_argument("--runner", choices=["claude", "echo"], default="claude")
+    gen.add_argument("--model", default=None)
+    gen.add_argument("--count", type=int, default=5, help="how many cases to draft")
+    gen.add_argument("--out", default="drafts", help="where the draft file lands")
+
     args = parser.parse_args(argv)
+
+    if args.command == "diff":
+        result = diff_reports(load_report(args.before), load_report(args.after))
+        print(diff_markdown(result), end="")
+        return 1 if result.broken else 0
+
+    if args.command == "generate":
+        task = Task.load(args.task)
+        if len(task.cases) < 2:
+            print(
+                f"task '{task.id}' has {len(task.cases)} case(s); "
+                "generation needs two sample cases to imitate",
+                file=sys.stderr,
+            )
+            return 2
+        cases = RunnerGenerator(_runner(args)).generate(task, task.cases[:2], count=args.count)
+        path = write_draft(task, cases, Path(args.out))
+        print(f"Drafted {len(cases)} case(s) for '{task.id}': {path}")
+        for case in cases:
+            print(f"  - {case.id}")
+        print("Review the draft before merging its cases into the task file.")
+        return 0
 
     identity = AgentIdentity.load(args.identity)
     tasks = load_tasks(args.tasks)
     context = load_context(args.context) if args.context else {}
-    runner = ClaudeCliRunner(model=args.model) if args.runner == "claude" else EchoRunner()
+    runner = _runner(args)
     judge = RunnerJudge(runner) if args.judge else None
 
     report = run_suite(identity, tasks, runner, context, judge=judge)
