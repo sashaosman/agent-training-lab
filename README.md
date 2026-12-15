@@ -26,7 +26,11 @@ better at your tasks instead of starting from zero every time.
   the identity as the system prompt. `EchoRunner` and `ScriptedRunner`
   exist for offline development and tests.
 - Reports — every run writes a JSON report under `runs/` with per-case
-  results and the lessons it produced.
+  results and the lessons it produced. `diff` lines two reports up and
+  shows which cases flipped, so a lesson's effect is a fact, not a vibe.
+- Drafts — `generate` has the runner draft new cases for a task from its
+  instructions and two sample cases. They land in a draft file for a
+  human to review; nothing generated joins a suite unreviewed.
 
 ## Quick start
 
@@ -42,6 +46,13 @@ python -m agent_training_lab run \
 Swap `--runner echo` for `--runner claude` to run the cases through your
 real Claude session. Add `--learn` to fold the run's lessons back into
 the identity file so the next run starts smarter.
+
+Compare two runs, and draft new cases for a task:
+
+```bash
+python -m agent_training_lab diff runs/run-20261214T090000.json runs/run-20261214T120000.json
+python -m agent_training_lab generate --task examples/tasks/summarise.json --runner claude
+```
 
 ## Writing a task
 
@@ -72,5 +83,5 @@ pytest
 
 ## Roadmap
 
-- Case generation: have Claude draft new cases from a task description
-- Diff view between runs so you can see what a lesson changed
+- Merge a reviewed draft back into its task file from the CLI, so
+  approving generated cases is one command instead of hand editing JSON
