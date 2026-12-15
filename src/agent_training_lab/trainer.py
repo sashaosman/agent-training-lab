@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .identity import AgentIdentity
+from .judge import Judge
 from .runners import Runner
 from .tasks import Task
 
@@ -46,14 +47,26 @@ class RunReport:
         return seen
 
 
-def run_suite(identity: AgentIdentity, tasks: list[Task], runner: Runner, context: dict[str, str] | None = None) -> RunReport:
+def run_suite(identity: AgentIdentity, tasks: list[Task], runner: Runner, context: dict[str, str] | None = None, judge: Judge | None = None) -> RunReport:
     system_prompt = identity.system_prompt(context)
     report = RunReport(runner=runner.name, started_at=datetime.now(timezone.utc).isoformat())
     for task in tasks:
         for case in task.cases:
             prompt = f"Task: {task.title}\n\n{task.instructions}\n\nInput:\n{case.input}"
             output = runner.run(system_prompt, prompt)
-            failed = [c.describe() for c in case.checks if not c.evaluate(output)]
+            failed = []
+            for check in case.checks:
+                if check.needs_judge:
+                    if judge is None:
+                        raise ValueError(
+                            f"case '{case.id}' has a rubric check but no judge was given; "
+                            "pass a judge to run_suite (the CLI does this with --judge)"
+                        )
+                    ok = judge.judge(check.value, output)
+                else:
+                    ok = check.evaluate(output)
+                if not ok:
+                    failed.append(check.describe())
             report.results.append(
                 CaseResult(task_id=task.id, case_id=case.id, passed=not failed, output=output, failed_checks=failed)
             )
