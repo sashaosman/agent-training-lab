@@ -1,9 +1,11 @@
 """Tasks and their end to end cases.
 
 A task is a JSON file: instructions for the agent plus cases. Each case
-has an input and checks the output must pass. Checks are deliberately
-mechanical (contains, regex, length) so a run is fast and repeatable;
-judgement calls belong in the lessons the run produces.
+has an input and checks the output must pass. Most checks are
+deliberately mechanical (contains, regex, length) so a run is fast and
+repeatable. A rubric check is the exception: it states in words what
+good looks like and a judge model grades the output against it, for
+the qualities a pattern cannot count.
 """
 
 from __future__ import annotations
@@ -16,8 +18,14 @@ from pathlib import Path
 
 @dataclass
 class Check:
-    kind: str  # contains | not_contains | regex | max_chars | min_chars
+    kind: str  # contains | not_contains | regex | max_chars | min_chars | rubric
     value: str
+
+    @property
+    def needs_judge(self) -> bool:
+        # a rubric is a judgement call, not a pattern; the trainer hands
+        # these to a Judge instead of evaluate()
+        return self.kind == "rubric"
 
     def evaluate(self, output: str) -> bool:
         if self.kind == "contains":
