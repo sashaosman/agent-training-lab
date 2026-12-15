@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from .identity import AgentIdentity, load_context
+from .judge import RunnerJudge
 from .runners import ClaudeCliRunner, EchoRunner
 from .tasks import load_tasks
 from .trainer import apply_lessons, run_suite, write_report
@@ -31,14 +32,16 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--model", default=None)
     run.add_argument("--out", default="runs")
     run.add_argument("--learn", action="store_true", help="append this run's lessons to the identity file")
+    run.add_argument("--judge", action="store_true", help="grade rubric checks with the selected runner")
     args = parser.parse_args(argv)
 
     identity = AgentIdentity.load(args.identity)
     tasks = load_tasks(args.tasks)
     context = load_context(args.context) if args.context else {}
     runner = ClaudeCliRunner(model=args.model) if args.runner == "claude" else EchoRunner()
+    judge = RunnerJudge(runner) if args.judge else None
 
-    report = run_suite(identity, tasks, runner, context)
+    report = run_suite(identity, tasks, runner, context, judge=judge)
     path = write_report(report, Path(args.out))
     for r in report.results:
         status = "PASS" if r.passed else "FAIL"
