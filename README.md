@@ -19,7 +19,9 @@ better at your tasks instead of starting from zero every time.
   product, your house rules. Loaded into the system prompt by name.
 - `tasks/*.json` — a task is instructions plus cases. Each case has an
   input and mechanical checks (contains, not_contains, regex, min/max
-  length), so scoring is fast and repeatable.
+  length), so scoring is fast and repeatable. A case can also carry a
+  `rubric` check: the quality stated in words, graded by a judge model
+  when you run with `--judge`, for the things a pattern cannot count.
 - Runners — `ClaudeCliRunner` drives your own `claude` CLI headless with
   the identity as the system prompt. `EchoRunner` and `ScriptedRunner`
   exist for offline development and tests.
@@ -70,6 +72,5 @@ pytest
 
 ## Roadmap
 
-- A model-judged rubric check alongside the mechanical checks
 - Case generation: have Claude draft new cases from a task description
 - Diff view between runs so you can see what a lesson changed
