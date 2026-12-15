@@ -23,6 +23,7 @@ from .diff import diff_markdown, diff_reports, load_report
 from .generate import RunnerGenerator, write_draft
 from .identity import AgentIdentity, load_context
 from .judge import RunnerJudge
+from .merge import merge_draft_file
 from .runners import ClaudeCliRunner, EchoRunner
 from .tasks import Task, load_tasks
 from .trainer import apply_lessons, run_suite, write_report
@@ -50,6 +51,10 @@ def main(argv: list[str] | None = None) -> int:
     diff.add_argument("before", help="the earlier report JSON")
     diff.add_argument("after", help="the later report JSON")
 
+    merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
+    merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
+    merge.add_argument("--draft", required=True, help="the reviewed draft JSON file")
+
     gen = sub.add_parser("generate", help="draft new cases for a task, for review")
     gen.add_argument("--task", required=True, help="the task JSON file to draft cases for")
     gen.add_argument("--runner", choices=["claude", "echo"], default="claude")
@@ -63,6 +68,17 @@ def main(argv: list[str] | None = None) -> int:
         result = diff_reports(load_report(args.before), load_report(args.after))
         print(diff_markdown(result), end="")
         return 1 if result.broken else 0
+
+    if args.command == "merge":
+        try:
+            added = merge_draft_file(args.task, args.draft)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        print(f"Merged {len(added)} case(s) into '{args.task}':")
+        for case_id in added:
+            print(f"  - {case_id}")
+        return 0
 
     if args.command == "generate":
         task = Task.load(args.task)

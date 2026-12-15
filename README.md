@@ -52,7 +52,12 @@ Compare two runs, and draft new cases for a task:
 ```bash
 python -m agent_training_lab diff runs/run-20261214T090000.json runs/run-20261214T120000.json
 python -m agent_training_lab generate --task examples/tasks/summarise.json --runner claude
+python -m agent_training_lab merge --task examples/tasks/summarise.json --draft drafts/summarise.draft.json
 ```
+
+The merge step is the reviewed end of generate: it appends the
+draft's cases to the task file, and refuses drafts that belong to
+another task or reuse a case id already in the suite.
 
 ## Writing a task
 
@@ -83,5 +88,5 @@ pytest
 
 ## Roadmap
 
-- Merge a reviewed draft back into its task file from the CLI, so
-  approving generated cases is one command instead of hand editing JSON
+- A markdown summary export for a run report, so results can be
+  pasted into notes or a review doc without opening the JSON
