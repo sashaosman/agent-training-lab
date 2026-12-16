@@ -50,6 +50,7 @@ the identity file so the next run starts smarter.
 Compare two runs, and draft new cases for a task:
 
 ```bash
+python -m agent_training_lab summary runs/run-20261214T090000.json
 python -m agent_training_lab diff runs/run-20261214T090000.json runs/run-20261214T120000.json
 python -m agent_training_lab generate --task examples/tasks/summarise.json --runner claude
 python -m agent_training_lab merge --task examples/tasks/summarise.json --draft drafts/summarise.draft.json
@@ -88,5 +89,5 @@ pytest
 
 ## Roadmap
 
-- A markdown summary export for a run report, so results can be
-  pasted into notes or a review doc without opening the JSON
+- Nothing queued right now. The summary export above was the last
+  open item; new ideas land as issues first.
