@@ -26,7 +26,7 @@ from .judge import RunnerJudge
 from .merge import merge_draft_file
 from .runners import ClaudeCliRunner, EchoRunner
 from .tasks import Task, load_tasks
-from .trainer import apply_lessons, run_suite, write_report
+from .trainer import apply_lessons, report_markdown, run_suite, write_report
 
 
 def _runner(args):
@@ -47,6 +47,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--learn", action="store_true", help="append this run's lessons to the identity file")
     run.add_argument("--judge", action="store_true", help="grade rubric checks with the selected runner")
 
+    summary = sub.add_parser("summary", help="print a saved run report as markdown")
+    summary.add_argument("report", help="the report JSON to summarise")
+
     diff = sub.add_parser("diff", help="compare two run reports, case by case")
     diff.add_argument("before", help="the earlier report JSON")
     diff.add_argument("after", help="the later report JSON")
@@ -63,6 +66,10 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--out", default="drafts", help="where the draft file lands")
 
     args = parser.parse_args(argv)
+
+    if args.command == "summary":
+        print(report_markdown(load_report(args.report)), end="")
+        return 0
 
     if args.command == "diff":
         result = diff_reports(load_report(args.before), load_report(args.after))

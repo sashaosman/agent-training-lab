@@ -121,6 +121,36 @@ def summary_markdown(report: RunReport) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def report_markdown(payload: dict) -> str:
+    """Markdown summary for a saved report payload, not a live run.
+
+    summary_markdown works on the RunReport in memory, which is
+    gone once the run ends. Reports on disk are plain JSON, and the
+    review doc still wants the same short summary a week later, so
+    this renders it from the payload write_report saved. Lessons
+    ride along because the payload already carries them.
+    """
+    lines = [
+        f"# Run {payload.get('started_at', 'unknown')} ({payload.get('runner', 'unknown')})",
+        "",
+        f"{payload.get('passed', 0)}/{payload.get('total', 0)} cases passed.",
+        "",
+    ]
+    failures = [r for r in payload.get("results", []) if not r.get("passed")]
+    if failures:
+        lines.append("## Failures")
+        for r in failures:
+            checks = ", ".join(r.get("failed_checks", []))
+            lines.append(f"- {r['task_id']}/{r['case_id']}: {checks}")
+        lines.append("")
+    lessons = payload.get("lessons", [])
+    if lessons:
+        lines.append("## Lessons")
+        lines.extend(f"- {lesson}" for lesson in lessons)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def apply_lessons(identity: AgentIdentity, report: RunReport) -> int:
     """Fold a run's lessons back into the identity. Returns how many were new."""
     added = 0

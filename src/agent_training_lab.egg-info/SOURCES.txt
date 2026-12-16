@@ -7,6 +7,7 @@ src/agent_training_lab/diff.py
 src/agent_training_lab/generate.py
 src/agent_training_lab/identity.py
 src/agent_training_lab/judge.py
+src/agent_training_lab/merge.py
 src/agent_training_lab/runners.py
 src/agent_training_lab/tasks.py
 src/agent_training_lab/trainer.py
@@ -18,6 +19,7 @@ src/agent_training_lab.egg-info/top_level.txt
 tests/test_diff.py
 tests/test_generate.py
 tests/test_identity.py
+tests/test_merge.py
 tests/test_rubric.py
 tests/test_tasks.py
 tests/test_trainer.py
