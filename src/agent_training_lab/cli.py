@@ -24,13 +24,26 @@ from .generate import RunnerGenerator, write_draft
 from .identity import AgentIdentity, load_context
 from .judge import RunnerJudge
 from .merge import merge_draft_file
-from .runners import ClaudeCliRunner, EchoRunner
+from .runners import ClaudeCliRunner, EchoRunner, OpenAICompatibleRunner
 from .tasks import Task, load_tasks
 from .trainer import apply_lessons, report_markdown, run_suite, write_report
 
 
 def _runner(args):
-    return ClaudeCliRunner(model=args.model) if args.runner == "claude" else EchoRunner()
+    if args.runner == "claude":
+        return ClaudeCliRunner(model=args.model, timeout=args.timeout)
+    if args.runner == "openai-compatible":
+        return OpenAICompatibleRunner(model=args.model, base_url=args.base_url, timeout=args.timeout)
+    return EchoRunner()
+
+
+def _runner_args(parser):
+    parser.add_argument("--runner", choices=["claude", "echo", "openai-compatible"], default="claude")
+    parser.add_argument("--model", default=None, help="model name (required for openai-compatible, or AGENT_LAB_MODEL)")
+    parser.add_argument("--base-url", default=None,
+                        help="OpenAI-compatible server, e.g. http://127.0.0.1:11434/v1 (Ollama), "
+                             ":8000/v1 (vLLM), :8080/v1 (llama.cpp); or AGENT_LAB_BASE_URL")
+    parser.add_argument("--timeout", type=float, default=300)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,8 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--identity", required=True)
     run.add_argument("--tasks", required=True)
     run.add_argument("--context", default=None)
-    run.add_argument("--runner", choices=["claude", "echo"], default="claude")
-    run.add_argument("--model", default=None)
+    _runner_args(run)
     run.add_argument("--out", default="runs")
     run.add_argument("--learn", action="store_true", help="append this run's lessons to the identity file")
     run.add_argument("--judge", action="store_true", help="grade rubric checks with the selected runner")
@@ -53,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     diff = sub.add_parser("diff", help="compare two run reports, case by case")
     diff.add_argument("before", help="the earlier report JSON")
     diff.add_argument("after", help="the later report JSON")
+    diff.add_argument("--out", default=None, help="write the markdown to this file instead of stdout")
 
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
@@ -60,8 +73,7 @@ def main(argv: list[str] | None = None) -> int:
 
     gen = sub.add_parser("generate", help="draft new cases for a task, for review")
     gen.add_argument("--task", required=True, help="the task JSON file to draft cases for")
-    gen.add_argument("--runner", choices=["claude", "echo"], default="claude")
-    gen.add_argument("--model", default=None)
+    _runner_args(gen)
     gen.add_argument("--count", type=int, default=5, help="how many cases to draft")
     gen.add_argument("--out", default="drafts", help="where the draft file lands")
 
@@ -73,7 +85,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "diff":
         result = diff_reports(load_report(args.before), load_report(args.after))
-        print(diff_markdown(result), end="")
+        markdown = diff_markdown(result)
+        if args.out:
+            Path(args.out).write_text(markdown)
+            print(f"Wrote diff to '{args.out}'")
+        else:
+            print(markdown, end="")
         return 1 if result.broken else 0
 
     if args.command == "merge":

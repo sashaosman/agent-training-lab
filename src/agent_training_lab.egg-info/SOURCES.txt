@@ -21,5 +21,7 @@ tests/test_generate.py
 tests/test_identity.py
 tests/test_merge.py
 tests/test_rubric.py
+tests/test_runners.py
+tests/test_summary_export.py
 tests/test_tasks.py
 tests/test_trainer.py

@@ -24,7 +24,9 @@ better at your tasks instead of starting from zero every time.
   when you run with `--judge`, for the things a pattern cannot count.
 - Runners — `ClaudeCliRunner` drives your own `claude` CLI headless with
   the identity as the system prompt. `EchoRunner` and `ScriptedRunner`
-  exist for offline development and tests.
+  exist for offline development and tests. `OpenAICompatibleRunner`
+  runs the same cases against a local open model server, Ollama, vLLM,
+  or llama.cpp, over `/v1/chat/completions`, stdlib only.
 - Reports — every run writes a JSON report under `runs/` with per-case
   results and the lessons it produced. `diff` lines two reports up and
   shows which cases flipped, so a lesson's effect is a fact, not a vibe.
@@ -59,6 +61,27 @@ python -m agent_training_lab merge --task examples/tasks/summarise.json --draft 
 The merge step is the reviewed end of generate: it appends the
 draft's cases to the task file, and refuses drafts that belong to
 another task or reuse a case id already in the suite.
+
+## Open source models
+
+Start the server you already use, then name the model. Defaults point at
+Ollama; vLLM is usually port 8000, llama.cpp 8080.
+
+```bash
+# Ollama
+python -m agent_training_lab run --identity examples/identity.json \
+  --tasks examples/tasks --runner openai-compatible --model qwen3
+
+# vLLM / llama.cpp, or set AGENT_LAB_BASE_URL and AGENT_LAB_MODEL
+python -m agent_training_lab run --identity examples/identity.json \
+  --tasks examples/tasks --runner openai-compatible \
+  --base-url http://127.0.0.1:8000/v1 --model <served-model>
+```
+
+Temperature is 0, no streaming, `--timeout` in seconds. An API key, if
+your server wants one, comes from `AGENT_LAB_API_KEY`, never a flag.
+Running the same suite through Claude and a local model and diffing the
+reports is the point: same cases, same checks, honest comparison.
 
 ## Writing a task
 
