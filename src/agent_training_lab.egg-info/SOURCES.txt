@@ -17,6 +17,7 @@ src/agent_training_lab.egg-info/dependency_links.txt
 src/agent_training_lab.egg-info/requires.txt
 src/agent_training_lab.egg-info/top_level.txt
 tests/test_diff.py
+tests/test_diff_out.py
 tests/test_generate.py
 tests/test_identity.py
 tests/test_merge.py

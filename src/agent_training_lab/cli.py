@@ -61,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = sub.add_parser("summary", help="print a saved run report as markdown")
     summary.add_argument("report", help="the report JSON to summarise")
+    summary.add_argument("--out", default=None, help="write the markdown to this file instead of stdout")
 
     diff = sub.add_parser("diff", help="compare two run reports, case by case")
     diff.add_argument("before", help="the earlier report JSON")
@@ -80,7 +81,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "summary":
-        print(report_markdown(load_report(args.report)), end="")
+        markdown = report_markdown(load_report(args.report))
+        if args.out:
+            Path(args.out).write_text(markdown)
+            print(f"Wrote summary to '{args.out}'")
+        else:
+            print(markdown, end="")
         return 0
 
     if args.command == "diff":
