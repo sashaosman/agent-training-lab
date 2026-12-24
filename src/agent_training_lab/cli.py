@@ -1,4 +1,4 @@
-"""Command line: run a suite, diff two reports, or draft new cases.
+"""Command line: run a suite, diff two reports, list cases, or draft new cases.
 
     python -m agent_training_lab run \
         --identity examples/identity.json \
@@ -68,6 +68,9 @@ def main(argv: list[str] | None = None) -> int:
     diff.add_argument("after", help="the later report JSON")
     diff.add_argument("--out", default=None, help="write the markdown to this file instead of stdout")
 
+    cases = sub.add_parser("cases", help="list the cases in a task file")
+    cases.add_argument("--task", required=True, help="the task JSON file to list cases for")
+
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
     merge.add_argument("--draft", required=True, help="the reviewed draft JSON file")
@@ -98,6 +101,15 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(markdown, end="")
         return 1 if result.broken else 0
+
+    if args.command == "cases":
+        task = Task.load(args.task)
+        print(f"{task.id}: {task.title} ({len(task.cases)} case(s))")
+        for case in task.cases:
+            print(f"  - {case.id} ({len(case.checks)} check(s))")
+            for check in case.checks:
+                print(f"      {check.describe()}")
+        return 0
 
     if args.command == "merge":
         try:
