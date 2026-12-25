@@ -55,6 +55,7 @@ Compare two runs, and draft new cases for a task:
 python -m agent_training_lab summary runs/run-20261214T090000.json
 python -m agent_training_lab diff runs/run-20261214T090000.json runs/run-20261214T120000.json
 python -m agent_training_lab cases --task examples/tasks/summarise.json
+python -m agent_training_lab cases --task examples/tasks/summarise.json --out cases.txt
 python -m agent_training_lab generate --task examples/tasks/summarise.json --runner claude
 python -m agent_training_lab merge --task examples/tasks/summarise.json --draft drafts/summarise.draft.json
 ```
