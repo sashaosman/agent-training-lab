@@ -70,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cases = sub.add_parser("cases", help="list the cases in a task file")
     cases.add_argument("--task", required=True, help="the task JSON file to list cases for")
+    cases.add_argument("--out", default=None, help="write the listing to this file instead of stdout")
 
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
@@ -104,11 +105,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "cases":
         task = Task.load(args.task)
-        print(f"{task.id}: {task.title} ({len(task.cases)} case(s))")
+        lines = [f"{task.id}: {task.title} ({len(task.cases)} case(s))"]
         for case in task.cases:
-            print(f"  - {case.id} ({len(case.checks)} check(s))")
+            lines.append(f"  - {case.id} ({len(case.checks)} check(s))")
             for check in case.checks:
-                print(f"      {check.describe()}")
+                lines.append(f"      {check.describe()}")
+        listing = "\n".join(lines) + "\n"
+        if args.out:
+            Path(args.out).write_text(listing, encoding="utf-8")
+            print(f"Wrote cases to '{args.out}'")
+        else:
+            print(listing, end="")
         return 0
 
     if args.command == "merge":
