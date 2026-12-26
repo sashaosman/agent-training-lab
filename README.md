@@ -127,8 +127,11 @@ pip install -e .[dev]
 pytest
 ```
 
+Cases also come back: `load_dataset_jsonl` reads a dataset file
+into cases again, rejecting duplicate ids and rows mixed from more
+than one task, so an exported suite can be run or merged back
+instead of staying a one way trip.
+
 ## Roadmap
 
-- Load cases back from a dataset JSONL export (issue #11): the
-  return trip for `hf_export`, rebuilding cases from the rows so an
-  exported suite can be run or merged back.
+- Nothing queued right now. New items get filed as issues first.
