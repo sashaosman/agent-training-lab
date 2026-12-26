@@ -56,6 +56,7 @@ python -m agent_training_lab summary runs/run-20261214T090000.json
 python -m agent_training_lab diff runs/run-20261214T090000.json runs/run-20261214T120000.json
 python -m agent_training_lab cases --task examples/tasks/summarise.json
 python -m agent_training_lab cases --task examples/tasks/summarise.json --out cases.txt
+python -m agent_training_lab cases --task examples/tasks/summarise.json --json
 python -m agent_training_lab generate --task examples/tasks/summarise.json --runner claude
 python -m agent_training_lab merge --task examples/tasks/summarise.json --draft drafts/summarise.draft.json
 ```
@@ -114,5 +115,6 @@ pytest
 
 ## Roadmap
 
-- Nothing queued right now. The summary export above was the last
-  open item; new ideas land as issues first.
+- Load cases back from a dataset JSONL export (issue #11): the
+  return trip for `hf_export`, rebuilding cases from the rows so an
+  exported suite can be run or merged back.

@@ -1,3 +1,6 @@
 
 [dev]
 pytest>=8
+
+[hf]
+datasets>=2.0

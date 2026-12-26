@@ -71,6 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     cases = sub.add_parser("cases", help="list the cases in a task file")
     cases.add_argument("--task", required=True, help="the task JSON file to list cases for")
     cases.add_argument("--out", default=None, help="write the listing to this file instead of stdout")
+    cases.add_argument("--json", action="store_true", help="write the listing as JSON instead of text")
 
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
@@ -105,6 +106,34 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "cases":
         task = Task.load(args.task)
+        if args.json:
+            # the same listing as data: scripts and dataset tools
+            # should not have to parse the text form to get at a
+            # suite's cases and checks
+            import json
+
+            payload = {
+                "task": task.id,
+                "title": task.title,
+                "cases": [
+                    {
+                        "id": case.id,
+                        "input": case.input,
+                        "checks": [
+                            {"kind": check.kind, "value": check.value}
+                            for check in case.checks
+                        ],
+                    }
+                    for case in task.cases
+                ],
+            }
+            listing = json.dumps(payload, indent=2) + "\n"
+            if args.out:
+                Path(args.out).write_text(listing, encoding="utf-8")
+                print(f"Wrote cases to '{args.out}'")
+            else:
+                print(listing, end="")
+            return 0
         lines = [f"{task.id}: {task.title} ({len(task.cases)} case(s))"]
         for case in task.cases:
             lines.append(f"  - {case.id} ({len(case.checks)} check(s))")

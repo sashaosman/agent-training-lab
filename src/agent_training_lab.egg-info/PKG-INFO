@@ -5,3 +5,5 @@ Summary: Train and test an agent with its own identity, driven by your own Claud
 Requires-Python: >=3.11
 Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
+Provides-Extra: hf
+Requires-Dist: datasets>=2.0; extra == "hf"
