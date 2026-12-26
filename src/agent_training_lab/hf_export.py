@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .tasks import Task
+from .tasks import Case, Check, Task
 
 
 def task_to_rows(task: Task) -> list[dict]:
@@ -51,3 +51,53 @@ def write_dataset_jsonl(task: Task, path: str | Path) -> int:
         for row in rows:
             fh.write(json.dumps(row, sort_keys=True) + "\n")
     return len(rows)
+
+
+def rows_to_cases(rows: list[dict]) -> list[Case]:
+    """Rebuild cases from dataset rows, the return trip for task_to_rows.
+
+    Rows are plain data, often written by someone else, so check the
+    shape as they come in: every row needs an id and an input, check
+    values come back as strings (that is how Task.load reads them
+    too), and a repeated case id is a broken export, not two cases.
+    All rows should belong to one task; mixed task ids raise rather
+    than quietly merging two suites.
+    """
+    cases: list[Case] = []
+    seen: set[str] = set()
+    task_ids: set[str] = set()
+    for row in rows:
+        if "id" not in row or "input" not in row:
+            raise ValueError(f"dataset row is missing id or input: {row!r}")
+        if row["id"] in seen:
+            raise ValueError(f"duplicate case id in dataset rows: {row['id']}")
+        seen.add(row["id"])
+        task_ids.add(row.get("task_id"))
+        cases.append(
+            Case(
+                id=row["id"],
+                input=row["input"],
+                checks=[
+                    Check(kind=k["kind"], value=str(k["value"]))
+                    for k in row.get("checks", [])
+                ],
+            )
+        )
+    if len(task_ids) > 1:
+        raise ValueError(f"dataset rows span more than one task: {sorted(task_ids)}")
+    return cases
+
+
+def load_dataset_jsonl(path: str | Path) -> list[Case]:
+    """Read a dataset JSONL file back into cases.
+
+    This is the file write_dataset_jsonl produces, or the same shape
+    downloaded from the Hub. Blank lines are skipped; anything else
+    malformed raises instead of coming back as a half suite.
+    """
+    rows = [
+        json.loads(line)
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return rows_to_cases(rows)
