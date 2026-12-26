@@ -106,6 +106,20 @@ reports is the point: same cases, same checks, honest comparison.
 }
 ```
 
+## Integrations
+
+**Hugging Face datasets** (https://github.com/huggingface/datasets,
+Apache License 2.0). `agent_training_lab.hf_export` writes a task's
+cases as JSON Lines in the row shape `datasets.load_dataset("json",
+...)` reads straight from disk or the Hub, one row per case with its
+input and checks, so a suite can be shared and versioned with the
+tools the ML side already uses. The export is a file format, not a
+dependency, and nothing here imports datasets; install the `hf`
+extra (`pip install agent-training-lab[hf]`) when you want the
+library itself. No upstream code is copied or vendored here. The
+`cases --json` listing above is the same idea for scripts: the
+listing as data instead of text to parse.
+
 ## Tests
 
 ```bash
