@@ -68,3 +68,52 @@ def merge_draft_file(task_path: str | Path, draft_path: str | Path) -> list[str]
     added = merge_draft(task, draft)
     save_task(task, task_path)
     return added
+
+
+def merge_dataset_cases(task: Task, cases) -> list[str]:
+    """Append dataset cases to a task, with the same clash rules as drafts.
+
+    A dataset export is just cases from somewhere else, so it gets
+    the same treatment as a reviewed draft: a case id already in
+    the suite stops the merge and leaves the task unchanged,
+    rather than doubling a case or quietly skipping it.
+    """
+    existing = {c.id for c in task.cases}
+    for case in cases:
+        if case.id in existing:
+            raise ValueError(
+                f"dataset case {case.id!r} is already in task {task.id!r}; "
+                "rename it in the dataset or drop it before merging"
+            )
+        existing.add(case.id)
+    task.cases.extend(cases)
+    return [c.id for c in cases]
+
+
+def merge_dataset_file(task_path: str | Path, dataset_path: str | Path) -> list[str]:
+    """Load a task and a dataset JSONL file, merge, write the task back.
+
+    Rows that belong to a different task are refused: rows_to_cases
+    already rejects a file that mixes task ids, and here the one
+    task id in the file has to match the task file being merged
+    into. Returns the ids that were added.
+    """
+    import json as _json
+
+    rows = [
+        _json.loads(line)
+        for line in Path(dataset_path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    task_ids = {row.get("task_id") for row in rows}
+    task = Task.load(task_path)
+    if task_ids and task_ids != {task.id}:
+        raise ValueError(
+            f"dataset rows are for task(s) {sorted(str(x) for x in task_ids)}, "
+            f"not {task.id!r}; refusing to merge"
+        )
+    from .hf_export import rows_to_cases
+
+    added = merge_dataset_cases(task, rows_to_cases(rows))
+    save_task(task, task_path)
+    return added

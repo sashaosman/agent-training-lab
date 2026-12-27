@@ -23,7 +23,7 @@ from .diff import diff_markdown, diff_reports, load_report
 from .generate import RunnerGenerator, write_draft
 from .identity import AgentIdentity, load_context
 from .judge import RunnerJudge
-from .merge import merge_draft_file
+from .merge import merge_dataset_file, merge_draft_file
 from .runners import ClaudeCliRunner, EchoRunner, OpenAICompatibleRunner
 from .tasks import Task, load_tasks
 from .trainer import apply_lessons, report_markdown, run_suite, write_report
@@ -76,6 +76,10 @@ def main(argv: list[str] | None = None) -> int:
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
     merge.add_argument("--draft", required=True, help="the reviewed draft JSON file")
+
+    merge_ds = sub.add_parser("merge-dataset", help="merge cases from a dataset JSONL export into a task file")
+    merge_ds.add_argument("--task", required=True, help="the task JSON file to add cases to")
+    merge_ds.add_argument("--dataset", required=True, help="the dataset JSONL file to merge in")
 
     gen = sub.add_parser("generate", help="draft new cases for a task, for review")
     gen.add_argument("--task", required=True, help="the task JSON file to draft cases for")
@@ -150,6 +154,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "merge":
         try:
             added = merge_draft_file(args.task, args.draft)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        print(f"Merged {len(added)} case(s) into '{args.task}':")
+        for case_id in added:
+            print(f"  - {case_id}")
+        return 0
+
+    if args.command == "merge-dataset":
+        try:
+            added = merge_dataset_file(args.task, args.dataset)
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 2
