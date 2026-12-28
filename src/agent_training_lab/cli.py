@@ -73,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     cases.add_argument("--task", required=True, help="the task JSON file to list cases for")
     cases.add_argument("--out", default=None, help="write the listing to this file instead of stdout")
     cases.add_argument("--json", action="store_true", help="write the listing as JSON instead of text")
+    cases.add_argument("--kind", default=None, help="only list cases carrying a check of this kind")
 
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
@@ -115,6 +116,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "cases":
         task = Task.load(args.task)
+        if args.kind:
+            # keep the cases that carry at least one check of this
+            # kind, checks and all, so the listing still shows why
+            # each case matched
+            task.cases = [
+                case for case in task.cases
+                if any(check.kind == args.kind for check in case.checks)
+            ]
         if args.json:
             # the same listing as data: scripts and dataset tools
             # should not have to parse the text form to get at a

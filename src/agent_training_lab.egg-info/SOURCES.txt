@@ -22,6 +22,7 @@ tests/test_cases_json.py
 tests/test_cases_out.py
 tests/test_diff.py
 tests/test_diff_out.py
+tests/test_export_dataset_cli.py
 tests/test_generate.py
 tests/test_hf_export.py
 tests/test_hf_load.py
