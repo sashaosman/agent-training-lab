@@ -130,7 +130,8 @@ pytest
 Cases also come back: `load_dataset_jsonl` reads a dataset file
 into cases again, rejecting duplicate ids and rows mixed from more
 than one task, so an exported suite can be run or merged back
-instead of staying a one way trip.
+instead of staying a one way trip. The CLI now does the export
+too: `agent-training-lab export-dataset --task <file> --out <file>`.
 
 ## Roadmap
 

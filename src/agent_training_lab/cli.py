@@ -23,6 +23,7 @@ from .diff import diff_markdown, diff_reports, load_report
 from .generate import RunnerGenerator, write_draft
 from .identity import AgentIdentity, load_context
 from .judge import RunnerJudge
+from .hf_export import write_dataset_jsonl
 from .merge import merge_dataset_file, merge_draft_file
 from .runners import ClaudeCliRunner, EchoRunner, OpenAICompatibleRunner
 from .tasks import Task, load_tasks
@@ -76,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     merge = sub.add_parser("merge", help="merge a reviewed draft into its task file")
     merge.add_argument("--task", required=True, help="the task JSON file to add cases to")
     merge.add_argument("--draft", required=True, help="the reviewed draft JSON file")
+
+    export_ds = sub.add_parser("export-dataset", help="export a task file's cases as a dataset JSONL file")
+    export_ds.add_argument("--task", required=True, help="the task JSON file to export")
+    export_ds.add_argument("--out", default=None, help="where the JSONL lands (default: <task id>.jsonl)")
 
     merge_ds = sub.add_parser("merge-dataset", help="merge cases from a dataset JSONL export into a task file")
     merge_ds.add_argument("--task", required=True, help="the task JSON file to add cases to")
@@ -160,6 +165,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Merged {len(added)} case(s) into '{args.task}':")
         for case_id in added:
             print(f"  - {case_id}")
+        return 0
+
+    if args.command == "export-dataset":
+        task = Task.load(args.task)
+        out = args.out or f"{task.id}.jsonl"
+        count = write_dataset_jsonl(task, out)
+        print(f"Wrote {count} case(s) from '{task.id}' to '{out}'")
         return 0
 
     if args.command == "merge-dataset":
