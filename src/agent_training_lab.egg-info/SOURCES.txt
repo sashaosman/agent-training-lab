@@ -19,6 +19,7 @@ src/agent_training_lab.egg-info/requires.txt
 src/agent_training_lab.egg-info/top_level.txt
 tests/test_cases_cli.py
 tests/test_cases_json.py
+tests/test_cases_kind.py
 tests/test_cases_out.py
 tests/test_diff.py
 tests/test_diff_out.py
