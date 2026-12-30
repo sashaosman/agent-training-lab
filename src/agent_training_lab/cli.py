@@ -87,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     merge_ds = sub.add_parser("merge-dataset", help="merge cases from a dataset JSONL export into a task file")
     merge_ds.add_argument("--task", required=True, help="the task JSON file to add cases to")
     merge_ds.add_argument("--dataset", required=True, help="the dataset JSONL file to merge in")
+    merge_ds.add_argument("--kind", default=None, help="only merge cases carrying a check of this kind")
 
     gen = sub.add_parser("generate", help="draft new cases for a task, for review")
     gen.add_argument("--task", required=True, help="the task JSON file to draft cases for")
@@ -186,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "merge-dataset":
         try:
-            added = merge_dataset_file(args.task, args.dataset)
+            added = merge_dataset_file(args.task, args.dataset, kind=args.kind)
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 2

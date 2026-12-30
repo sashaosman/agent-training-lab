@@ -70,14 +70,24 @@ def merge_draft_file(task_path: str | Path, draft_path: str | Path) -> list[str]
     return added
 
 
-def merge_dataset_cases(task: Task, cases) -> list[str]:
+def merge_dataset_cases(task: Task, cases, kind: str | None = None) -> list[str]:
     """Append dataset cases to a task, with the same clash rules as drafts.
 
     A dataset export is just cases from somewhere else, so it gets
     the same treatment as a reviewed draft: a case id already in
     the suite stops the merge and leaves the task unchanged,
     rather than doubling a case or quietly skipping it.
+
+    Pass kind to merge only the cases carrying a check of that
+    kind, checks and all, the same cut export-dataset --kind
+    makes: pulling in just the rubric cases from a shared dataset
+    should not drag the rest of that suite along with them.
     """
+    if kind is not None:
+        cases = [
+            case for case in cases
+            if any(check.kind == kind for check in case.checks)
+        ]
     existing = {c.id for c in task.cases}
     for case in cases:
         if case.id in existing:
@@ -90,7 +100,7 @@ def merge_dataset_cases(task: Task, cases) -> list[str]:
     return [c.id for c in cases]
 
 
-def merge_dataset_file(task_path: str | Path, dataset_path: str | Path) -> list[str]:
+def merge_dataset_file(task_path: str | Path, dataset_path: str | Path, kind: str | None = None) -> list[str]:
     """Load a task and a dataset JSONL file, merge, write the task back.
 
     Rows that belong to a different task are refused: rows_to_cases
@@ -114,6 +124,6 @@ def merge_dataset_file(task_path: str | Path, dataset_path: str | Path) -> list[
         )
     from .hf_export import rows_to_cases
 
-    added = merge_dataset_cases(task, rows_to_cases(rows))
+    added = merge_dataset_cases(task, rows_to_cases(rows), kind=kind)
     save_task(task, task_path)
     return added
