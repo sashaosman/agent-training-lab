@@ -70,7 +70,7 @@ def merge_draft_file(task_path: str | Path, draft_path: str | Path) -> list[str]
     return added
 
 
-def merge_dataset_cases(task: Task, cases, kind: str | None = None) -> list[str]:
+def merge_dataset_cases(task: Task, cases, kind: str | None = None, case_ids=None) -> list[str]:
     """Append dataset cases to a task, with the same clash rules as drafts.
 
     A dataset export is just cases from somewhere else, so it gets
@@ -82,7 +82,15 @@ def merge_dataset_cases(task: Task, cases, kind: str | None = None) -> list[str]
     kind, checks and all, the same cut export-dataset --kind
     makes: pulling in just the rubric cases from a shared dataset
     should not drag the rest of that suite along with them.
+
+    Pass case_ids to merge only the cases named there, in dataset
+    order: after a review picks two cases out of a shared dataset,
+    those two are the merge, not the whole file. Ids that are not
+    in the dataset simply match nothing.
     """
+    if case_ids is not None:
+        wanted = set(case_ids)
+        cases = [case for case in cases if case.id in wanted]
     if kind is not None:
         cases = [
             case for case in cases
@@ -100,7 +108,7 @@ def merge_dataset_cases(task: Task, cases, kind: str | None = None) -> list[str]
     return [c.id for c in cases]
 
 
-def merge_dataset_file(task_path: str | Path, dataset_path: str | Path, kind: str | None = None) -> list[str]:
+def merge_dataset_file(task_path: str | Path, dataset_path: str | Path, kind: str | None = None, case_ids=None) -> list[str]:
     """Load a task and a dataset JSONL file, merge, write the task back.
 
     Rows that belong to a different task are refused: rows_to_cases
@@ -124,6 +132,6 @@ def merge_dataset_file(task_path: str | Path, dataset_path: str | Path, kind: st
         )
     from .hf_export import rows_to_cases
 
-    added = merge_dataset_cases(task, rows_to_cases(rows), kind=kind)
+    added = merge_dataset_cases(task, rows_to_cases(rows), kind=kind, case_ids=case_ids)
     save_task(task, task_path)
     return added
