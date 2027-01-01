@@ -133,7 +133,8 @@ than one task, so an exported suite can be run or merged back
 instead of staying a one way trip. The CLI now does the export
 too: `agent-training-lab export-dataset --task <file> --out <file>`.
 Add `--kind <kind>` to export only the cases carrying a check of that
-kind, the same cut the cases listing makes.
+kind, the same cut the cases listing makes. Add `--case-id <id>`
+(repeatable) to export only named cases, in task order.
 
 ## Roadmap
 
