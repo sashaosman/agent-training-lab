@@ -27,15 +27,22 @@ from pathlib import Path
 from .tasks import Case, Check, Task
 
 
-def task_to_rows(task: Task, kind: str | None = None) -> list[dict]:
+def task_to_rows(task: Task, kind: str | None = None, case_ids=None) -> list[dict]:
     """One plain dict per case, in the dataset row shape.
 
     Pass kind to keep only the cases carrying a check of that kind,
     checks and all, the same cut the cases listing makes: a dataset
     built for one kind of check should not drag the rest of the
     suite along with it.
+
+    Pass case_ids to keep only the cases named there, in task
+    order: sharing two reviewed cases should not mean sharing the
+    whole suite. Ids that are not in the task simply match nothing.
     """
     cases = task.cases
+    if case_ids is not None:
+        wanted = set(case_ids)
+        cases = [case for case in cases if case.id in wanted]
     if kind is not None:
         cases = [
             case for case in cases
@@ -54,9 +61,9 @@ def task_to_rows(task: Task, kind: str | None = None) -> list[dict]:
     ]
 
 
-def write_dataset_jsonl(task: Task, path: str | Path, kind: str | None = None) -> int:
+def write_dataset_jsonl(task: Task, path: str | Path, kind: str | None = None, case_ids=None) -> int:
     """Write a task's cases as JSONL rows. Returns the row count."""
-    rows = task_to_rows(task, kind=kind)
+    rows = task_to_rows(task, kind=kind, case_ids=case_ids)
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as fh:

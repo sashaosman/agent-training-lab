@@ -83,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     export_ds.add_argument("--task", required=True, help="the task JSON file to export")
     export_ds.add_argument("--out", default=None, help="where the JSONL lands (default: <task id>.jsonl)")
     export_ds.add_argument("--kind", default=None, help="only export cases carrying a check of this kind")
+    export_ds.add_argument("--case-id", action="append", default=None, help="only export this case id (repeat for more)")
 
     merge_ds = sub.add_parser("merge-dataset", help="merge cases from a dataset JSONL export into a task file")
     merge_ds.add_argument("--task", required=True, help="the task JSON file to add cases to")
@@ -182,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "export-dataset":
         task = Task.load(args.task)
         out = args.out or f"{task.id}.jsonl"
-        count = write_dataset_jsonl(task, out, kind=args.kind)
+        count = write_dataset_jsonl(task, out, kind=args.kind, case_ids=args.case_id)
         print(f"Wrote {count} case(s) from '{task.id}' to '{out}'")
         return 0
 
